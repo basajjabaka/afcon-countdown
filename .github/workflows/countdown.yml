@@ -1,0 +1,21 @@
+name: AFCON Countdown
+
+on:
+  schedule:
+    # 06:00 UTC is 09:00 for us here in East Africa
+    - cron: "0 6 * * *"
+  # This one gives us a button to run it by hand
+  workflow_dispatch:
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # No extra packages needed, Python alone can manage
+      - run: python countdown.py
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
