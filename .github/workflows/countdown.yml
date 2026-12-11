@@ -1,0 +1,38 @@
+name: AFCON Countdown
+
+on:
+  schedule:
+    # 17:00 UTC is 20:00 EAT, we queue tomorrow's 09:20 message the evening before
+    - cron: "0 17 * * *"
+    # A second try at 00:30 EAT in case GitHub skipped the first one
+    - cron: "30 21 * * *"
+  # This one gives us a button to run it by hand
+  workflow_dispatch:
+    inputs:
+      send_now:
+        description: "Send immediately instead of queueing for 09:20"
+        type: boolean
+        default: false
+
+# Only what we need: read the code, and keep the schedule alive
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # No extra packages needed, Python alone can manage
+      - run: python countdown.py
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          SEND_NOW: ${{ inputs.send_now }}
+      # GitHub sleeps public schedules after 60 quiet days, this one wakes it daily
+      - run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/countdown.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
